@@ -144,7 +144,6 @@ const Siswa = () => {
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama Siswa</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Anggota</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kelas</th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sekolah</th>
                 <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
@@ -171,8 +170,6 @@ const Siswa = () => {
                       <div className="text-sm font-medium text-gray-900">{item.nama_siswa}</div>
                       {item.nisn && <div className="text-xs text-gray-500 mt-1">NISN: {item.nisn}</div>}
                     </td>
-
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{item.anggota_nama || item.nomor_anggota || 'N/A'}</td>
 
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{item.kelas || '-'}</td>
 
