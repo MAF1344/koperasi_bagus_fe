@@ -1,6 +1,6 @@
 import {NavLink} from 'react-router-dom';
 import {useAuth} from '../contexts/AuthContext';
-import {FiHome, FiUsers, FiPackage, FiShoppingCart, FiDollarSign, FiBarChart2, FiUser, FiClock, FiCreditCard, FiCheckCircle} from 'react-icons/fi';
+import {FiHome, FiUsers, FiPackage, FiShoppingCart, FiDollarSign, FiBarChart2, FiUser, FiClock, FiBookOpen} from 'react-icons/fi';
 
 const Sidebar = ({isOpen, setIsOpen}) => {
   const {user} = useAuth();
@@ -22,6 +22,18 @@ const Sidebar = ({isOpen, setIsOpen}) => {
       name: 'Produk',
       icon: FiPackage,
       path: '/products',
+      roles: ['superadmin', 'admin'],
+    },
+    {
+      name: 'Anggota',
+      icon: FiUsers,
+      path: '/anggota',
+      roles: ['superadmin', 'admin'],
+    },
+    {
+      name: 'Murid/Siswa',
+      icon: FiBookOpen,
+      path: '/siswa',
       roles: ['superadmin', 'admin'],
     },
     {

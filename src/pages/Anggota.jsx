@@ -1,11 +1,19 @@
 import {useState, useEffect} from 'react';
+import {FiPlus, FiEdit2, FiTrash2, FiSearch} from 'react-icons/fi';
 import toast from 'react-hot-toast';
-import {getAllAnggota, createAnggota, deleteAnggota} from '../services/anggotaService';
+import {getAllAnggota, createAnggota, deleteAnggota, updateAnggota} from '../services/anggotaService';
+import AnggotaModal from '../components/AnggotaModal';
+import DeleteConfirmModal from '../components/DeleteConfirmModal';
 
 const Anggota = () => {
   const [anggota, setAnggota] = useState([]);
+  const [filteredAnggota, setFilteredAnggota] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({nomor_anggota: '', nama_lengkap: '', jenis_kelamin: '', tempat_lahir: '', tanggal_lahir: '', alamat: '', no_telepon: '', status: 'baru'});
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [selectedAnggota, setSelectedAnggota] = useState(null);
+  const [modalLoading, setModalLoading] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
 
   const fetchAnggota = async () => {
     try {
@@ -23,37 +31,60 @@ const Anggota = () => {
     fetchAnggota();
   }, []);
 
-  const handleChange = (e) => {
-    const {name, value} = e.target;
-    setForm((prev) => ({...prev, [name]: value}));
-  };
+  useEffect(() => {
+    if (!searchTerm) return setFilteredAnggota(anggota);
+    const filtered = anggota.filter((a) => a.nama_lengkap.toLowerCase().includes(searchTerm.toLowerCase()) || (a.nomor_anggota && a.nomor_anggota.includes(searchTerm)));
+    setFilteredAnggota(filtered);
+  }, [anggota, searchTerm]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!form.nomor_anggota || !form.nama_lengkap) {
-      toast.error('Nomor anggota dan nama lengkap wajib diisi');
-      return;
-    }
-
+  const handleSubmit = async (formData) => {
     try {
-      await createAnggota(form);
-      toast.success('Anggota berhasil ditambahkan');
-      setForm({nomor_anggota: '', nama_lengkap: '', jenis_kelamin: '', tempat_lahir: '', tanggal_lahir: '', alamat: '', no_telepon: '', status: 'baru'});
+      setModalLoading(true);
+      if (selectedAnggota) {
+        await updateAnggota(selectedAnggota.id, formData);
+        toast.success('Anggota berhasil diperbarui');
+      } else {
+        await createAnggota(formData);
+        toast.success('Anggota berhasil ditambahkan');
+      }
+      setIsModalOpen(false);
+      setSelectedAnggota(null);
       fetchAnggota();
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Gagal menambahkan anggota');
+      toast.error(error.response?.data?.message || 'Gagal menyimpan anggota');
+    } finally {
+      setModalLoading(false);
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Yakin ingin menghapus anggota ini?')) return;
+  const handleDelete = (item) => {
+    setSelectedAnggota(item);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
     try {
-      await deleteAnggota(id);
+      setModalLoading(true);
+      await deleteAnggota(selectedAnggota.id);
       toast.success('Anggota berhasil dihapus');
+      setIsDeleteModalOpen(false);
+      setSelectedAnggota(null);
       fetchAnggota();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Gagal menghapus anggota');
+    } finally {
+      setModalLoading(false);
     }
+  };
+
+  const handleAdd = () => {
+    setSelectedAnggota(null);
+    setIsModalOpen(true);
+  };
+
+  const handleEdit = (item) => {
+    setSelectedAnggota(item);
+    setIsModalOpen(true);
   };
 
   return (
@@ -65,96 +96,99 @@ const Anggota = () => {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-        <div className="bg-white rounded-lg shadow-md overflow-hidden">
-          <div className="p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Daftar Anggota</h2>
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nomor</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200 bg-white">
-                  {loading ? (
-                    <tr>
-                      <td colSpan="4" className="px-4 py-8 text-center text-gray-500">Memuat data anggota...</td>
-                    </tr>
-                  ) : anggota.length === 0 ? (
-                    <tr>
-                      <td colSpan="4" className="px-4 py-8 text-center text-gray-500">Belum ada anggota terdaftar.</td>
-                    </tr>
-                  ) : (
-                    anggota.map((item) => (
-                      <tr key={item.id} className="hover:bg-gray-50">
-                        <td className="px-4 py-3 text-sm text-gray-700">{item.nomor_anggota}</td>
-                        <td className="px-4 py-3 text-sm text-gray-900">{item.nama_lengkap}</td>
-                        <td className="px-4 py-3 text-sm capitalize text-gray-700">{item.status}</td>
-                        <td className="px-4 py-3 text-right">
-                          <button onClick={() => handleDelete(item.id)} className="text-red-600 hover:text-red-800">Hapus</button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900">Daftar Anggota</h2>
+            <p className="text-sm text-gray-600 mt-1">Kelola profil anggota koperasi dan data personal.</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <FiSearch className="text-gray-400" />
+              </div>
+              <input type="text" placeholder="Cari nama atau nomor..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10 pr-3 py-2 border border-gray-300 rounded-lg" />
             </div>
+            <button onClick={handleAdd} className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors">
+              <FiPlus /> Tambah Anggota
+            </button>
           </div>
         </div>
 
-        <div className="bg-white rounded-lg shadow-md p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Tambah Anggota Baru</h2>
-          <form className="space-y-4" onSubmit={handleSubmit}>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Nomor Anggota</label>
-              <input name="nomor_anggota" value={form.nomor_anggota} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap</label>
-              <input name="nama_lengkap" value={form.nama_lengkap} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Jenis Kelamin</label>
-                <input name="jenis_kelamin" value={form.jenis_kelamin} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Tanggal Lahir</label>
-                <input type="date" name="tanggal_lahir" value={form.tanggal_lahir} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500" />
-              </div>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Tempat Lahir</label>
-              <input name="tempat_lahir" value={form.tempat_lahir} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Alamat</label>
-              <textarea name="alamat" value={form.alamat} onChange={handleChange} rows="3" className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">No Telepon</label>
-                <input name="no_telepon" value={form.no_telepon} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                <select name="status" value={form.status} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500">
-                  <option value="baru">Baru</option>
-                  <option value="aktif">Aktif</option>
-                  <option value="nonaktif">Nonaktif</option>
-                </select>
-              </div>
-            </div>
-            <div>
-              <button type="submit" className="w-full rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 transition-colors">Simpan Anggota</button>
-            </div>
-          </form>
+        <div className="bg-white rounded-lg shadow-md overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nomor</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                </tr>
+              </thead>
+
+              <tbody className="bg-white divide-y divide-gray-200">
+                {loading ? (
+                  <tr>
+                    <td colSpan="4" className="px-6 py-8 text-center text-gray-500">
+                      Memuat data anggota...
+                    </td>
+                  </tr>
+                ) : filteredAnggota.length === 0 ? (
+                  <tr>
+                    <td colSpan="4" className="px-6 py-8 text-center text-gray-500">
+                      Belum ada anggota terdaftar.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredAnggota.map((item) => (
+                    <tr key={item.id} className="hover:bg-gray-50">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{item.nomor_anggota}</td>
+                      <td className="px-6 py-4">
+                        <div className="text-sm font-medium text-gray-900">{item.nama_lengkap}</div>
+                        {item.no_telepon && <div className="text-xs text-gray-500 mt-1">{item.no_telepon}</div>}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm capitalize text-gray-700">{item.status}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button onClick={() => handleEdit(item)} className="text-primary hover:text-secondary mr-3">
+                          <FiEdit2 className="inline text-lg" />
+                        </button>
+                        <button onClick={() => handleDelete(item)} className="text-red-600 hover:text-red-900">
+                          <FiTrash2 className="inline text-lg" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
+
+      {/* Modals */}
+      <AnggotaModal
+        isOpen={isModalOpen}
+        onClose={() => {
+          setIsModalOpen(false);
+          setSelectedAnggota(null);
+        }}
+        onSubmit={handleSubmit}
+        anggota={selectedAnggota}
+        loading={modalLoading}
+      />
+
+      <DeleteConfirmModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setSelectedAnggota(null);
+        }}
+        onConfirm={handleConfirmDelete}
+        userName={selectedAnggota?.nama_lengkap}
+        message="Apakah Anda yakin ingin menghapus anggota"
+        loading={modalLoading}
+      />
     </div>
   );
 };

@@ -1,13 +1,21 @@
 import {useState, useEffect} from 'react';
+import {FiPlus, FiEdit2, FiTrash2, FiSearch} from 'react-icons/fi';
 import toast from 'react-hot-toast';
-import {getAllSiswa, createSiswa, deleteSiswa} from '../services/siswaService';
+import {getAllSiswa, createSiswa, deleteSiswa, updateSiswa} from '../services/siswaService';
 import {getAllAnggota} from '../services/anggotaService';
+import SiswaModal from '../components/SiswaModal';
+import DeleteConfirmModal from '../components/DeleteConfirmModal';
 
 const Siswa = () => {
   const [siswa, setSiswa] = useState([]);
+  const [filteredSiswa, setFilteredSiswa] = useState([]);
   const [anggota, setAnggota] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({anggota_id: '', nisn: '', nama_siswa: '', kelas: '', sekolah: ''});
+  const [isSiswaModalOpen, setIsSiswaModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [selectedSiswa, setSelectedSiswa] = useState(null);
+  const [modalLoading, setModalLoading] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
 
   const fetchData = async () => {
     try {
@@ -26,37 +34,60 @@ const Siswa = () => {
     fetchData();
   }, []);
 
-  const handleChange = (e) => {
-    const {name, value} = e.target;
-    setForm((prev) => ({...prev, [name]: value}));
-  };
+  useEffect(() => {
+    if (!searchTerm) return setFilteredSiswa(siswa);
+    const filtered = siswa.filter((s) => s.nama_siswa.toLowerCase().includes(searchTerm.toLowerCase()) || (s.nisn && s.nisn.includes(searchTerm)));
+    setFilteredSiswa(filtered);
+  }, [siswa, searchTerm]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!form.anggota_id || !form.nama_siswa) {
-      toast.error('Anggota dan nama siswa wajib diisi');
-      return;
-    }
-
+  const handleSubmit = async (formData) => {
     try {
-      await createSiswa(form);
-      toast.success('Data siswa berhasil ditambahkan');
-      setForm({anggota_id: '', nisn: '', nama_siswa: '', kelas: '', sekolah: ''});
+      setModalLoading(true);
+      if (selectedSiswa) {
+        await updateSiswa(selectedSiswa.id, formData);
+        toast.success('Data siswa berhasil diperbarui');
+      } else {
+        await createSiswa(formData);
+        toast.success('Data siswa berhasil ditambahkan');
+      }
+      setIsSiswaModalOpen(false);
+      setSelectedSiswa(null);
       fetchData();
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Gagal menambahkan siswa');
+      toast.error(error.response?.data?.message || 'Gagal menyimpan siswa');
+    } finally {
+      setModalLoading(false);
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Yakin ingin menghapus data siswa ini?')) return;
+  const handleDelete = (siswaItem) => {
+    setSelectedSiswa(siswaItem);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
     try {
-      await deleteSiswa(id);
+      setModalLoading(true);
+      await deleteSiswa(selectedSiswa.id);
       toast.success('Data siswa berhasil dihapus');
+      setIsDeleteModalOpen(false);
+      setSelectedSiswa(null);
       fetchData();
     } catch (error) {
       toast.error(error.response?.data?.message || 'Gagal menghapus siswa');
+    } finally {
+      setModalLoading(false);
     }
+  };
+
+  const handleAddSiswa = () => {
+    setSelectedSiswa(null);
+    setIsSiswaModalOpen(true);
+  };
+
+  const handleEdit = (item) => {
+    setSelectedSiswa(item);
+    setIsSiswaModalOpen(true);
   };
 
   return (
@@ -68,87 +99,106 @@ const Siswa = () => {
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
-        <div className="bg-white rounded-lg shadow-md overflow-hidden">
-          <div className="p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Daftar Siswa</h2>
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
-                  <tr>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama Siswa</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Anggota</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kelas</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sekolah</th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200 bg-white">
-                  {loading ? (
-                    <tr>
-                      <td colSpan="5" className="px-4 py-8 text-center text-gray-500">Memuat data siswa...</td>
-                    </tr>
-                  ) : siswa.length === 0 ? (
-                    <tr>
-                      <td colSpan="5" className="px-4 py-8 text-center text-gray-500">Belum ada siswa terdaftar.</td>
-                    </tr>
-                  ) : (
-                    siswa.map((item) => (
-                      <tr key={item.id} className="hover:bg-gray-50">
-                        <td className="px-4 py-3 text-sm text-gray-900">{item.nama_siswa}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{item.anggota_nama || item.nomor_anggota || 'N/A'}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{item.kelas || '-'}</td>
-                        <td className="px-4 py-3 text-sm text-gray-700">{item.sekolah || '-'}</td>
-                        <td className="px-4 py-3 text-right">
-                          <button onClick={() => handleDelete(item.id)} className="text-red-600 hover:text-red-800">Hapus</button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900">Daftar Siswa</h2>
+            <p className="text-sm text-gray-600 mt-1">Kelola data siswa yang terhubung dengan anggota.</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <FiSearch className="text-gray-400" />
+              </div>
+              <input type="text" placeholder="Cari nama atau NISN..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10 pr-3 py-2 border border-gray-300 rounded-lg" />
             </div>
+            <button onClick={handleAddSiswa} className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors">
+              <FiPlus /> Tambah Siswa
+            </button>
           </div>
         </div>
 
-        <div className="bg-white rounded-lg shadow-md p-6">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Tambah Data Siswa</h2>
-          <form className="space-y-4" onSubmit={handleSubmit}>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Anggota</label>
-              <select name="anggota_id" value={form.anggota_id} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500">
-                <option value="">Pilih anggota</option>
-                {anggota.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.nama_lengkap} ({item.nomor_anggota})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Nama Siswa</label>
-              <input name="nama_siswa" value={form.nama_siswa} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">NISN</label>
-              <input name="nisn" value={form.nisn} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500" />
-            </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Kelas</label>
-                <input name="kelas" value={form.kelas} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500" />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Sekolah</label>
-                <input name="sekolah" value={form.sekolah} onChange={handleChange} className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-blue-500" />
-              </div>
-            </div>
-            <div>
-              <button type="submit" className="w-full rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 transition-colors">Simpan Data Siswa</button>
-            </div>
-          </form>
+        <div className="bg-white rounded-lg shadow-md overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama Siswa</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Anggota</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kelas</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sekolah</th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                </tr>
+              </thead>
+
+              <tbody className="bg-white divide-y divide-gray-200">
+                {loading ? (
+                  <tr>
+                    <td colSpan="5" className="px-6 py-8 text-center text-gray-500">
+                      Memuat data siswa...
+                    </td>
+                  </tr>
+                ) : filteredSiswa.length === 0 ? (
+                  <tr>
+                    <td colSpan="5" className="px-6 py-8 text-center text-gray-500">
+                      Belum ada siswa terdaftar.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredSiswa.map((item) => (
+                    <tr key={item.id} className="hover:bg-gray-50">
+                      <td className="px-6 py-4">
+                        <div className="text-sm font-medium text-gray-900">{item.nama_siswa}</div>
+                        {item.nisn && <div className="text-xs text-gray-500 mt-1">NISN: {item.nisn}</div>}
+                      </td>
+
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{item.anggota_nama || item.nomor_anggota || 'N/A'}</td>
+
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{item.kelas || '-'}</td>
+
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{item.sekolah || '-'}</td>
+
+                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button onClick={() => handleEdit(item)} className="text-primary hover:text-secondary mr-3">
+                          <FiEdit2 className="inline text-lg" />
+                        </button>
+                        <button onClick={() => handleDelete(item)} className="text-red-600 hover:text-red-900">
+                          <FiTrash2 className="inline text-lg" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
+
+      {/* Modals */}
+      <SiswaModal
+        isOpen={isSiswaModalOpen}
+        onClose={() => {
+          setIsSiswaModalOpen(false);
+          setSelectedSiswa(null);
+        }}
+        onSubmit={handleSubmit}
+        siswa={selectedSiswa}
+        loading={modalLoading}
+        anggotaList={anggota}
+      />
+
+      <DeleteConfirmModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setSelectedSiswa(null);
+        }}
+        onConfirm={handleConfirmDelete}
+        userName={selectedSiswa?.nama_siswa}
+        message="Apakah Anda yakin ingin menghapus siswa"
+        loading={modalLoading}
+      />
     </div>
   );
 };

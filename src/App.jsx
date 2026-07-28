@@ -13,6 +13,8 @@ import Products from './pages/Products';
 import Transactions from './pages/Transactions';
 import TransactionHistory from './pages/TransactionHistory';
 import Reports from './pages/Reports';
+import Anggota from './pages/Anggota';
+import Siswa from './pages/Siswa';
 
 // Sprint 5 - Simpan Pinjam Pages
 import Simpanan from './pages/Simpanan';
@@ -73,6 +75,22 @@ function App() {
               element={
                 <ProtectedRoute allowedRoles={['superadmin', 'admin']}>
                   <TransactionHistory />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="anggota"
+              element={
+                <ProtectedRoute allowedRoles={['superadmin', 'admin']}>
+                  <Anggota />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="siswa"
+              element={
+                <ProtectedRoute allowedRoles={['superadmin', 'admin']}>
+                  <Siswa />
                 </ProtectedRoute>
               }
             />
