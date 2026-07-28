@@ -2,7 +2,7 @@ import {useState, useEffect, useCallback} from 'react';
 import {FiCreditCard, FiTrendingUp, FiPlus, FiFilter, FiTrash2} from 'react-icons/fi';
 
 import {getAllSimpanan, getSimpananStats, createSimpanan, deleteSimpanan} from '../services/simpananService';
-import {getAllUsers} from '../services/userService';
+import {getAllAnggota} from '../services/anggotaService';
 import SimpananModal from '../components/SimpananModal';
 
 const Simpanan = () => {
@@ -14,10 +14,10 @@ const Simpanan = () => {
     total_simpanan: 0,
   });
 
-  const [users, setUsers] = useState([]);
+  const [anggota, setAnggota] = useState([]);
   const [filters, setFilters] = useState({
     jenis_simpanan: '',
-    user_id: '',
+    anggota_id: '',
   });
 
   const [loading, setLoading] = useState(true);
@@ -42,13 +42,12 @@ const Simpanan = () => {
     }
   }, [filters]);
 
-  const fetchUsers = useCallback(async () => {
+  const fetchAnggota = useCallback(async () => {
     try {
-      const res = await getAllUsers();
-      const eligible = res.data.filter((user) => user.role === 'superadmin' || user.role === 'admin');
-      setUsers(eligible);
+      const res = await getAllAnggota();
+      setAnggota(res.data);
     } catch (error) {
-      console.error('Error fetching users:', error);
+      console.error('Error fetching anggota:', error);
     }
   }, []);
 
@@ -57,10 +56,10 @@ const Simpanan = () => {
   }, [fetchData]);
 
   useEffect(() => {
-    if (currentUser.role === 'superadmin') {
-      fetchUsers();
+    if (currentUser) {
+      fetchAnggota();
     }
-  }, [currentUser.role, fetchUsers]);
+  }, [currentUser, fetchAnggota]);
 
   const handleFilterChange = (e) => {
     const {name, value} = e.target;
@@ -68,7 +67,7 @@ const Simpanan = () => {
   };
 
   const resetFilters = () => {
-    setFilters({jenis_simpanan: '', user_id: ''});
+    setFilters({jenis_simpanan: '', anggota_id: ''});
   };
 
   const handleCreateSimpanan = async (data) => {
@@ -161,7 +160,6 @@ const Simpanan = () => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Jenis Simpanan */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Jenis Simpanan</label>
             <select name="jenis_simpanan" value={filters.jenis_simpanan} onChange={handleFilterChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
@@ -172,24 +170,20 @@ const Simpanan = () => {
             </select>
           </div>
 
-          {/* User (superadmin only) */}
-          {currentUser.role === 'superadmin' && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Anggota</label>
-              <select name="user_id" value={filters.user_id} onChange={handleFilterChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-                <option value="">Semua Anggota</option>
-                {users.map((user) => (
-                  <option key={user.id} value={user.id}>
-                    {user.nama_lengkap}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Anggota</label>
+            <select name="anggota_id" value={filters.anggota_id} onChange={handleFilterChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+              <option value="">Semua Anggota</option>
+              {anggota.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.nama_lengkap}
+                </option>
+              ))}
+            </select>
+          </div>
 
-          {/* Reset */}
           <div className="flex items-end">
-            <button onClick={resetFilters} className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+            <button onClick={resetFilters} className="w-full px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
               Reset Filter
             </button>
           </div>
@@ -231,8 +225,8 @@ const Simpanan = () => {
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{new Date(item.tanggal_simpanan).toLocaleDateString('id-ID')}</td>
 
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-800">{item.nama_lengkap}</div>
-                      <div className="text-xs text-gray-500">{item.username}</div>
+                      <div className="text-sm font-medium text-gray-800">{item.anggota_nama || 'Tidak diketahui'}</div>
+                      <div className="text-xs text-gray-500">{item.nomor_anggota || '-'} / {item.anggota_status || '-'}</div>
                     </td>
 
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -259,7 +253,13 @@ const Simpanan = () => {
       </div>
 
       {/* Modal */}
-      <SimpananModal isOpen={modalOpen} onClose={() => setModalOpen(false)} onSubmit={handleCreateSimpanan} currentUser={currentUser} />
+      <SimpananModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        onSubmit={handleCreateSimpanan}
+        currentUser={currentUser}
+        anggotaList={anggota}
+      />
     </div>
   );
 };

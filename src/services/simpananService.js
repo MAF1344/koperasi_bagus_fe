@@ -28,7 +28,7 @@ export const getAllSimpanan = async (filters = {}) => {
   try {
     const params = new URLSearchParams();
     if (filters.jenis_simpanan) params.append('jenis_simpanan', filters.jenis_simpanan);
-    if (filters.user_id) params.append('user_id', filters.user_id);
+    if (filters.anggota_id) params.append('anggota_id', filters.anggota_id);
 
     const response = await axios.get(`${API_URL}/simpanan?${params.toString()}`, getAuthHeader());
     return response.data;

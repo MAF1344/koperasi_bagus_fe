@@ -44,18 +44,6 @@ const Sidebar = ({isOpen, setIsOpen}) => {
       roles: ['superadmin', 'admin'],
     },
     {
-      name: 'Pinjaman',
-      icon: FiCreditCard,
-      path: '/pinjaman',
-      roles: ['superadmin', 'admin'],
-    },
-    {
-      name: 'Approval Pinjaman',
-      icon: FiCheckCircle,
-      path: '/pinjaman-approval',
-      roles: ['superadmin'],
-    },
-    {
       name: 'Laporan',
       icon: FiBarChart2,
       path: '/reports',

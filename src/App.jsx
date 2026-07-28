@@ -16,9 +16,9 @@ import Reports from './pages/Reports';
 
 // Sprint 5 - Simpan Pinjam Pages
 import Simpanan from './pages/Simpanan';
-import Pinjaman from './pages/Pinjaman';
-import PinjamanApproval from './pages/PinjamanApproval';
-import Angsuran from './pages/Angsuran';
+// import Pinjaman from './pages/Pinjaman';
+// import PinjamanApproval from './pages/PinjamanApproval';
+// import Angsuran from './pages/Angsuran';
 
 function App() {
   return (
@@ -90,34 +90,34 @@ function App() {
             />
 
             {/* Pinjaman - SuperAdmin & Admin */}
-            <Route
+            {/* <Route
               path="pinjaman"
               element={
                 <ProtectedRoute allowedRoles={['superadmin', 'admin']}>
                   <Pinjaman />
                 </ProtectedRoute>
               }
-            />
+            /> */}
 
             {/* Pinjaman Approval - SuperAdmin Only */}
-            <Route
+            {/* <Route
               path="pinjaman-approval"
               element={
                 <ProtectedRoute allowedRoles={['superadmin']}>
                   <PinjamanApproval />
                 </ProtectedRoute>
               }
-            />
+            /> */}
 
             {/* Angsuran Detail - SuperAdmin & Admin */}
-            <Route
+            {/* <Route
               path="angsuran/:pinjamanId"
               element={
                 <ProtectedRoute allowedRoles={['superadmin', 'admin']}>
                   <Angsuran />
                 </ProtectedRoute>
               }
-            />
+            /> */}
 
             {/* All authenticated users */}
             <Route path="reports" element={<Reports />} />

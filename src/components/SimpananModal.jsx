@@ -1,35 +1,16 @@
-import {useState, useEffect} from 'react';
+import {useState} from 'react';
 import {FiX} from 'react-icons/fi';
-import {getAllUsers} from '../services/userService';
 
-const SimpananModal = ({isOpen, onClose, onSubmit, currentUser}) => {
+const SimpananModal = ({isOpen, onClose, onSubmit, currentUser, anggotaList = []}) => {
   const [formData, setFormData] = useState({
-    user_id: currentUser?.role === 'admin' ? currentUser.id : '',
+    anggota_id: '',
     jenis_simpanan: 'wajib',
     jumlah: '',
     keterangan: '',
   });
 
-  const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  // Fetch users if SuperAdmin
-  useEffect(() => {
-    if (isOpen && currentUser?.role === 'superadmin') {
-      fetchUsers();
-    }
-  }, [isOpen, currentUser]);
-
-  const fetchUsers = async () => {
-    try {
-      const response = await getAllUsers();
-      const eligibleUsers = response.data.filter((user) => user.role === 'superadmin' || user.role === 'admin');
-      setUsers(eligibleUsers);
-    } catch (err) {
-      console.error('Error fetching users:', err);
-    }
-  };
 
   const handleChange = (e) => {
     const {name, value} = e.target;
@@ -43,7 +24,7 @@ const SimpananModal = ({isOpen, onClose, onSubmit, currentUser}) => {
     e.preventDefault();
     setError('');
 
-    if (!formData.user_id) {
+    if (!formData.anggota_id) {
       setError('Anggota harus dipilih');
       return;
     }
@@ -56,14 +37,14 @@ const SimpananModal = ({isOpen, onClose, onSubmit, currentUser}) => {
     setLoading(true);
     try {
       await onSubmit({
-        user_id: parseInt(formData.user_id),
+        anggota_id: parseInt(formData.anggota_id),
         jenis_simpanan: formData.jenis_simpanan,
         jumlah: parseFloat(formData.jumlah),
         keterangan: formData.keterangan || null,
       });
 
       setFormData({
-        user_id: currentUser?.role === 'admin' ? currentUser.id : '',
+        anggota_id: '',
         jenis_simpanan: 'wajib',
         jumlah: '',
         keterangan: '',
@@ -94,23 +75,28 @@ const SimpananModal = ({isOpen, onClose, onSubmit, currentUser}) => {
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {error && <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm">{error}</div>}
 
-          {/* Anggota Selection */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Anggota <span className="text-red-500">*</span>
             </label>
 
-            {currentUser?.role === 'superadmin' ? (
-              <select name="user_id" value={formData.user_id} onChange={handleChange} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" required>
-                <option value="">Pilih Anggota</option>
-                {users.map((user) => (
-                  <option key={user.id} value={user.id}>
-                    {user.nama_lengkap} ({user.username})
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input type="text" value={currentUser?.nama_lengkap || ''} disabled className="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 text-gray-600" />
+            <select
+              name="anggota_id"
+              value={formData.anggota_id}
+              onChange={handleChange}
+              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              required
+            >
+              <option value="">Pilih Anggota</option>
+              {anggotaList.map((anggota) => (
+                <option key={anggota.id} value={anggota.id}>
+                  {anggota.nama_lengkap}
+                </option>
+              ))}
+            </select>
+
+            {anggotaList.length === 0 && (
+              <p className="mt-2 text-xs text-gray-500">Tidak ada anggota tersedia. Tambahkan anggota terlebih dahulu.</p>
             )}
           </div>
 
