@@ -4,6 +4,8 @@ import toast from 'react-hot-toast';
 import {useAuth} from '../contexts/AuthContext';
 import {getAllProducts} from '../services/productService';
 import {createTransaction} from '../services/transactionService';
+import {getAllSiswa} from '../services/siswaService';
+import {getAllAnggota} from '../services/anggotaService';
 import CartItem from '../components/CartItem';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -15,6 +17,11 @@ const Transactions = () => {
   const [cart, setCart] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [customerName, setCustomerName] = useState('');
+  const [customerMode, setCustomerMode] = useState('manual'); // manual | siswa | anggota
+  const [siswaList, setSiswaList] = useState([]);
+  const [anggotaList, setAnggotaList] = useState([]);
+  const [selectedSiswaId, setSelectedSiswaId] = useState('');
+  const [selectedAnggotaId, setSelectedAnggotaId] = useState('');
   const [paymentAmount, setPaymentAmount] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadingProducts, setLoadingProducts] = useState(true);
@@ -37,7 +44,20 @@ const Transactions = () => {
 
   useEffect(() => {
     fetchProducts();
+    fetchMembers();
   }, []);
+
+  const fetchMembers = async () => {
+    try {
+      const [siswaRes, anggotaRes] = await Promise.all([getAllSiswa(), getAllAnggota()]);
+      const siswaData = siswaRes?.data ?? siswaRes;
+      const anggotaData = anggotaRes?.data ?? anggotaRes;
+      setSiswaList(siswaData || []);
+      setAnggotaList(anggotaData || []);
+    } catch (error) {
+      console.error('Gagal mengambil daftar siswa/anggota', error);
+    }
+  };
 
   // Filter products by search
   useEffect(() => {
@@ -344,13 +364,72 @@ const Transactions = () => {
             {/* Customer Name */}
             <div className="p-4 border-b border-gray-200">
               <label className="block text-sm font-medium text-gray-700 mb-1">Nama Pembeli</label>
-              <input
-                type="text"
-                placeholder="Umum"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-                className="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
-              />
+
+              <div className="flex items-center gap-2 mb-2">
+                <select
+                  value={customerMode}
+                  onChange={(e) => {
+                    setCustomerMode(e.target.value);
+                    setCustomerName('');
+                    setSelectedSiswaId('');
+                    setSelectedAnggotaId('');
+                  }}
+                  className="px-3 py-2 border border-gray-300 rounded-lg">
+                  <option value="manual">Manual</option>
+                  <option value="siswa">Pilih Siswa</option>
+                  <option value="anggota">Pilih Anggota</option>
+                </select>
+                <div className="text-xs text-gray-500">Pilih sumber nama</div>
+              </div>
+
+              {customerMode === 'manual' && (
+                <input
+                  type="text"
+                  placeholder="Umum"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  className="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+                />
+              )}
+
+              {customerMode === 'siswa' && (
+                <select
+                  value={selectedSiswaId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setSelectedSiswaId(id);
+                    const s = siswaList.find((x) => String(x.id) === String(id));
+                    setCustomerName(s?.nama_siswa || '');
+                  }}
+                  className="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                  <option value="">Pilih siswa</option>
+                  {siswaList.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.nama_siswa}
+                      {s.nisn ? ` (NISN: ${s.nisn})` : ''}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {customerMode === 'anggota' && (
+                <select
+                  value={selectedAnggotaId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setSelectedAnggotaId(id);
+                    const a = anggotaList.find((x) => String(x.id) === String(id));
+                    setCustomerName(a?.nama_lengkap || '');
+                  }}
+                  className="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                  <option value="">Pilih anggota</option>
+                  {anggotaList.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.nama_lengkap} {a.nomor_anggota ? `(${a.nomor_anggota})` : ''}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             {/* Cart Items */}

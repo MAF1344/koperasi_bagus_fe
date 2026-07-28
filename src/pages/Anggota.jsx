@@ -14,6 +14,7 @@ const Anggota = () => {
   const [selectedAnggota, setSelectedAnggota] = useState(null);
   const [modalLoading, setModalLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
 
   const fetchAnggota = async () => {
     try {
@@ -32,10 +33,15 @@ const Anggota = () => {
   }, []);
 
   useEffect(() => {
-    if (!searchTerm) return setFilteredAnggota(anggota);
-    const filtered = anggota.filter((a) => a.nama_lengkap.toLowerCase().includes(searchTerm.toLowerCase()) || (a.nomor_anggota && a.nomor_anggota.includes(searchTerm)));
-    setFilteredAnggota(filtered);
-  }, [anggota, searchTerm]);
+    let list = anggota;
+    if (statusFilter !== 'all') {
+      list = list.filter((a) => (a.status || '').toLowerCase() === statusFilter.toLowerCase());
+    }
+    if (searchTerm) {
+      list = list.filter((a) => a.nama_lengkap.toLowerCase().includes(searchTerm.toLowerCase()) || (a.nomor_anggota && a.nomor_anggota.includes(searchTerm)));
+    }
+    setFilteredAnggota(list);
+  }, [anggota, searchTerm, statusFilter]);
 
   const handleSubmit = async (formData) => {
     try {
@@ -88,81 +94,96 @@ const Anggota = () => {
   };
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Daftar Anggota Koperasi</h1>
-          <p className="text-sm text-gray-600 mt-1">Kelola profil anggota koperasi dan data personal.</p>
+          <h1 className="text-2xl font-bold text-gray-900">Kelola Anggota</h1>
+          <p className="text-sm text-gray-600 mt-1">Manajemen Anggota koperasi</p>
+        </div>
+        <div>
+          <button onClick={handleAdd} className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors">
+            <FiPlus /> Tambah Anggota
+          </button>
         </div>
       </div>
 
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-semibold text-gray-900">Daftar Anggota</h2>
-            <p className="text-sm text-gray-600 mt-1">Kelola profil anggota koperasi dan data personal.</p>
-          </div>
-          <div className="flex items-center gap-3">
+      <div className="bg-white p-4 rounded-lg shadow-md">
+        <div className="flex flex-col md:flex-row gap-4">
+          <div className="flex-1">
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                 <FiSearch className="text-gray-400" />
               </div>
-              <input type="text" placeholder="Cari nama atau nomor..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10 pr-3 py-2 border border-gray-300 rounded-lg" />
+              <input
+                type="text"
+                placeholder="Cari nama atau nomor..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
+              />
             </div>
-            <button onClick={handleAdd} className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-secondary transition-colors">
-              <FiPlus /> Tambah Anggota
-            </button>
+          </div>
+
+          <div className="w-full md:w-48">
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+              <option value="all">Semua Status</option>
+              {[...new Set(anggota.map((a) => a.status).filter(Boolean))].map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
+      </div>
 
-        <div className="bg-white rounded-lg shadow-md overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+      <div className="bg-white rounded-lg shadow-md overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nomor</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+              </tr>
+            </thead>
+
+            <tbody className="bg-white divide-y divide-gray-200">
+              {loading ? (
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nomor</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                  <td colSpan="4" className="px-6 py-8 text-center text-gray-500">
+                    Memuat data anggota...
+                  </td>
                 </tr>
-              </thead>
-
-              <tbody className="bg-white divide-y divide-gray-200">
-                {loading ? (
-                  <tr>
-                    <td colSpan="4" className="px-6 py-8 text-center text-gray-500">
-                      Memuat data anggota...
+              ) : filteredAnggota.length === 0 ? (
+                <tr>
+                  <td colSpan="4" className="px-6 py-8 text-center text-gray-500">
+                    Belum ada anggota terdaftar.
+                  </td>
+                </tr>
+              ) : (
+                filteredAnggota.map((item) => (
+                  <tr key={item.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{item.nomor_anggota}</td>
+                    <td className="px-6 py-4">
+                      <div className="text-sm font-medium text-gray-900">{item.nama_lengkap}</div>
+                      {item.no_telepon && <div className="text-xs text-gray-500 mt-1">{item.no_telepon}</div>}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm capitalize text-gray-700">{item.status}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      <button onClick={() => handleEdit(item)} className="text-primary hover:text-secondary mr-3">
+                        <FiEdit2 className="inline text-lg" />
+                      </button>
+                      <button onClick={() => handleDelete(item)} className="text-red-600 hover:text-red-900">
+                        <FiTrash2 className="inline text-lg" />
+                      </button>
                     </td>
                   </tr>
-                ) : filteredAnggota.length === 0 ? (
-                  <tr>
-                    <td colSpan="4" className="px-6 py-8 text-center text-gray-500">
-                      Belum ada anggota terdaftar.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredAnggota.map((item) => (
-                    <tr key={item.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{item.nomor_anggota}</td>
-                      <td className="px-6 py-4">
-                        <div className="text-sm font-medium text-gray-900">{item.nama_lengkap}</div>
-                        {item.no_telepon && <div className="text-xs text-gray-500 mt-1">{item.no_telepon}</div>}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm capitalize text-gray-700">{item.status}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                        <button onClick={() => handleEdit(item)} className="text-primary hover:text-secondary mr-3">
-                          <FiEdit2 className="inline text-lg" />
-                        </button>
-                        <button onClick={() => handleDelete(item)} className="text-red-600 hover:text-red-900">
-                          <FiTrash2 className="inline text-lg" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 

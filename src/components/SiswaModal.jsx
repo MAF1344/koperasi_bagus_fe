@@ -2,22 +2,21 @@ import {useState, useEffect} from 'react';
 import {FiX, FiUser} from 'react-icons/fi';
 import toast from 'react-hot-toast';
 
-const SiswaModal = ({isOpen, onClose, onSubmit, siswa, loading, anggotaList = []}) => {
+const SiswaModal = ({isOpen, onClose, onSubmit, siswa, loading}) => {
   const isEdit = !!siswa;
 
-  const [formData, setFormData] = useState({anggota_id: '', nisn: '', nama_siswa: '', kelas: '', sekolah: ''});
+  const [formData, setFormData] = useState({nisn: '', nama_siswa: '', kelas: '', sekolah: ''});
 
   useEffect(() => {
     if (siswa) {
       setFormData({
-        anggota_id: siswa.anggota_id || '',
         nisn: siswa.nisn || '',
         nama_siswa: siswa.nama_siswa || '',
         kelas: siswa.kelas || '',
         sekolah: siswa.sekolah || '',
       });
     } else {
-      setFormData({anggota_id: '', nisn: '', nama_siswa: '', kelas: '', sekolah: ''});
+      setFormData({nisn: '', nama_siswa: '', kelas: '', sekolah: ''});
     }
   }, [siswa]);
 
@@ -29,8 +28,8 @@ const SiswaModal = ({isOpen, onClose, onSubmit, siswa, loading, anggotaList = []
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!formData.anggota_id || !formData.nama_siswa) {
-      toast.error('Anggota dan nama siswa wajib diisi');
+    if (!formData.nama_siswa) {
+      toast.error('Nama siswa wajib diisi');
       return;
     }
 
@@ -53,19 +52,7 @@ const SiswaModal = ({isOpen, onClose, onSubmit, siswa, loading, anggotaList = []
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Anggota <span className="text-red-500">*</span>
-              </label>
-              <select name="anggota_id" value={formData.anggota_id} onChange={handleChange} className="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent" required>
-                <option value="">Pilih anggota</option>
-                {anggotaList.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.nama_lengkap} ({a.nomor_anggota})
-                  </option>
-                ))}
-              </select>
-            </div>
+            
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
